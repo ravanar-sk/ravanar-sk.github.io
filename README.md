@@ -40,6 +40,18 @@ the count updates to match the visible cards.
 Closing a popup restores focus to its card. Mouse-restored focus does not keep the card
 expanded after the pointer leaves, including when Escape closes a mouse-opened popup.
 Keyboard navigation still shows the expanded preview and visible focus indicator.
+
+Each project has a permanent `slug` used in shareable URLs. For example,
+`https://ravanar-sk.github.io/?project=badminton-score-tracking` loads the portfolio,
+scrolls to the matching card, and opens its details popup automatically. Clicking a card
+updates the browser address without reloading. Back and Forward restore popup state;
+closing a popup opened from a shared link returns to the project listing. An unknown or
+empty project identifier falls back to the listing. Other query parameters are retained.
+History resets the platform filter to All projects if needed to reveal the selected card.
+Keep slugs unique and unchanged when renaming or reordering projects so shared links
+continue to work. These links use the existing page and do not provide separate social
+preview metadata for each project.
+
 Projects are grouped into Personal projects first, then Professional projects. Set each
 record's `isPersonal` flag to `true` for personal projects or `false` for professional
 projects. Missing flags default to professional. Platform filters apply to both groups
@@ -72,6 +84,7 @@ Each record supports these fields:
 | --- | --- |
 | `isPersonal` | `true` for personal projects, `false` for professional; personal projects appear first |
 | `buildMethod` | A key from `projectBuildMethods`: `ai`, `mortals`, or `mortals-and-ai` |
+| `slug` | Unique permanent identifier for the `?project=` shareable URL |
 | `title` | Project name and accessible card label |
 | `description` | Full project description; line breaks are preserved |
 | `contribution` | Your work on the project, displayed under "My contribution" in the popup; line breaks are preserved |
@@ -87,6 +100,7 @@ For example:
     priority: 0,
     isPersonal: true,
     buildMethod: "mortals-and-ai",
+    slug: "my-profile",
     title: "My Profile",
     description: "A website created out of passion and love as a portfolio of myself.",
     contribution: "",

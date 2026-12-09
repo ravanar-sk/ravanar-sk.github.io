@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-09
+
+### Added
+
+- Permanent project slugs and shareable `?project=<slug>` URLs that load the portfolio
+  with the corresponding project details popup already open.
+- Browser address updates when opening cards and Back/Forward navigation for popups.
+- Safe listing fallback for invalid project links and direct-link dismissal, with other
+  query parameters retained and filtered-out projects revealed when restored from history.
+
 ## 2026-10-20
 
 ### Changed

@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupProjectDialog()
     addingProjectData()
     setupProjectFilters()
+    setupProjectRouting()
 })
 
 const iconApple = "./app/resources/images/icons/iconApple.png"
@@ -13,6 +14,7 @@ const iconKony = "./app/resources/images/icons/iconKony.svg"
 
 let projectDialogCloseTimer
 let projectDialogOpenedWithPointer = false
+let currentProject = null
 const projectCards = new Map()
 const projectBuildMethodPriority = new Map([
     ['mortals', 0],
@@ -88,6 +90,46 @@ function updateProjectCount(count) {
 
 function getProjectCategory(project) {
     return project.isPersonal === true ? 'personal' : 'professional'
+}
+
+function setupProjectRouting() {
+    window.addEventListener('popstate', syncProjectDetailsWithUrl)
+    syncProjectDetailsWithUrl()
+}
+
+function replaceProjectUrlWithListing() {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('project')
+    url.hash = 'projects-container'
+    const state = { ...window.history.state }
+    delete state.portfolioProject
+    window.history.replaceState(state, '', url.href)
+}
+
+function syncProjectDetailsWithUrl() {
+    const url = new URL(window.location.href)
+    const slug = url.searchParams.get('project')
+    const project = projects.find(item => item.slug === slug)
+    const dialog = document.getElementById('project-details-dialog')
+
+    if (!project) {
+        if (url.searchParams.has('project')) {
+            replaceProjectUrlWithListing()
+            document.getElementById('projects-container').scrollIntoView({ behavior: 'instant' })
+        }
+        hideProjectDetails()
+        return
+    }
+    if (currentProject === project && dialog.open && !dialog.classList.contains('is-closing')) return
+
+    const card = projectCards.get(project)
+    if (card.hidden) {
+        // History can reopen a project excluded by the current platform filter.
+        document.querySelector('#projects-filters button[aria-label="All projects"]').click()
+    }
+    card.scrollIntoView({ behavior: 'instant', block: 'center' })
+    card.querySelector('.projects-grid-open-button').focus({ preventScroll: true })
+    showProjectDetails(project)
 }
 
 function getProjectInitials(project) {
@@ -268,6 +310,8 @@ function setupProjectDialog() {
             event.clientY < bounds.top || event.clientY > bounds.bottom)) closeProjectDetails()
     })
     dialog.addEventListener('close', () => {
+        // A newer URL may have reopened the dialog before this close event was delivered.
+        if (dialog.open) return
         window.clearTimeout(projectDialogCloseTimer)
         dialog.classList.remove('is-closing')
         document.body.classList.remove('project-dialog-open')
@@ -276,10 +320,21 @@ function setupProjectDialog() {
             document.activeElement.closest('.projects-grid-item')?.classList.add('is-pointer-restored')
         }
         projectDialogOpenedWithPointer = false
+        currentProject = null
     })
 }
 
 function openProjectDetails(project, openedWithPointer = false) {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('project') !== project.slug) {
+        url.searchParams.set('project', project.slug)
+        url.hash = 'projects-container'
+        window.history.pushState({ ...window.history.state, portfolioProject: project.slug }, '', url.href)
+    }
+    showProjectDetails(project, openedWithPointer)
+}
+
+function showProjectDetails(project, openedWithPointer = false) {
     const dialog = document.getElementById('project-details-dialog')
     const icon = document.getElementById('project-details-icon')
     const banner = document.getElementById('project-details-banner')
@@ -288,6 +343,7 @@ function openProjectDetails(project, openedWithPointer = false) {
     const links = document.getElementById('project-details-links')
 
     window.clearTimeout(projectDialogCloseTimer)
+    currentProject = project
     projectDialogOpenedWithPointer = openedWithPointer
     dialog.classList.remove('is-closing')
     document.getElementById('project-details-title').textContent = project.title
@@ -347,6 +403,19 @@ function openProjectDetails(project, openedWithPointer = false) {
 }
 
 function closeProjectDetails() {
+    const dialog = document.getElementById('project-details-dialog')
+    if (!dialog.open || dialog.classList.contains('is-closing')) return
+    hideProjectDetails()
+    if (window.history.state?.portfolioProject === currentProject?.slug && window.history.length > 1) {
+        // Only return through history when opening a card created this entry.
+        window.history.back()
+    } else {
+        // A shared URL has no in-page history entry to return to.
+        replaceProjectUrlWithListing()
+    }
+}
+
+function hideProjectDetails() {
     const dialog = document.getElementById('project-details-dialog')
     if (!dialog.open || dialog.classList.contains('is-closing')) return
     dialog.classList.add('is-closing')
